@@ -105,8 +105,8 @@
   .dice-row input { padding-inline: 0; }
   .coin-pill { gap: .15rem; }
   .coin-pill .icon { width: .9rem; height: .9rem; }
-  .coin-select { padding-inline: .12rem; font-size: .82rem; }
-  .bip39-word { flex-direction: column; align-items: start; justify-content: center; gap: 0; font-size: .85rem; line-height: 1.2; }
+  .coin-select { padding-inline: .12rem; }
+  .bip39-word { flex-direction: column; align-items: start; justify-content: center; gap: 0; font-size: .96rem; line-height: 1.2; }
   #inlineClearBtn { width: 1.35rem; height: 1.35rem; }
 }
 @media (max-width: 30rem) {
@@ -119,7 +119,8 @@
   .select-pill { min-width: 0; flex-direction: column; align-items: start; gap: .15rem; }
   .select-pill select { max-width: 100%; padding-inline: .2rem; }
   .control-right .btn { flex: none; padding-inline: .55rem; gap: .25rem; }
-  #simulateBtn { flex: 1 0 auto; }
+  #wordsCountSelect { padding-inline: max(.64rem, calc(5vw - .72rem)); }
+  #simulateBtn { flex: 1 1 auto; padding-inline: .24rem; }
 }
 @media (max-width: 25rem) {
   #resetBtn [aria-hidden] { display: none; }

@@ -84,8 +84,7 @@
   #txActions .btn { padding-inline: clamp(.65rem, 3.85cqi, 1.05rem); }
   .tx-group { padding: .28rem .6rem; line-height: 1.25; }
   .tx-group :is(.recipient-address, .summary-address) {
-    /* Budget 42 monospace characters at their natural spacing. */
-    font-size: min(1.04em, 3.93cqi);
+    font-size: min(1.144em, 4.323cqi);
     white-space: nowrap;
   }
   .tx-group:has(.recipient-address, .summary-address) > div { container-type: inline-size; }
