@@ -97,8 +97,7 @@
 }
 
 @media (max-width: 48rem) {
-  .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
-  .results-grid > .result-box:first-child { grid-column: 1 / -1; }
+  .results-grid { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); gap: .35rem; }
   .result-box { padding: .4rem; }
   .result-box .section-label { font-size: .78rem; }
   .dice-row { gap: .12rem; }
@@ -106,7 +105,11 @@
   .coin-pill { gap: .15rem; }
   .coin-pill .icon { width: .9rem; height: .9rem; }
   .coin-select { padding-inline: .12rem; }
-  .bip39-word { flex-direction: column; align-items: start; justify-content: center; gap: 0; font-size: .96rem; line-height: 1.2; }
+  .word-result { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .4rem; padding-inline-end: 2rem; }
+  .word-result .section-label { margin: 0; font-size: .858rem; }
+  .word-result .section-label::after { content: ":"; }
+  .bip39-word { min-height: 1.35rem; align-items: baseline; font-size: 1.056rem; line-height: 1.2; white-space: nowrap; }
+  .bip39-word-index { font-size: .836rem; }
   #inlineClearBtn { width: 1.35rem; height: 1.35rem; }
 }
 @media (max-width: 30rem) {
