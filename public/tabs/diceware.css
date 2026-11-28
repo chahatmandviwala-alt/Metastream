@@ -97,7 +97,8 @@
 }
 
 @media (max-width: 48rem) {
-  .results-grid { grid-template-columns: minmax(0,2.1fr) minmax(0,.75fr) minmax(0,.75fr); gap: .35rem; }
+  .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
+  .results-grid > .result-box:first-child { grid-column: 1 / -1; }
   .result-box { padding: .4rem; }
   .result-box .section-label { font-size: .78rem; }
   .dice-row { gap: .12rem; }
