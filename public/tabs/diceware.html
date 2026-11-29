@@ -119,7 +119,7 @@
           </div>
         </div>
 
-        <div id="validationWarning" class="warning" style="display:none;">
+        <div id="validationWarning" class="warning" hidden>
           Invalid BIP39 word. Check spelling.
         </div>
       </div>
@@ -653,7 +653,7 @@ function validateAllPrefixWords() {
   }
 
   // Warning banner only in Checksum mode
-  validationWarning.style.display = (isChecksumMode && anyInvalid && isWordListReady()) ? "block" : "none";
+  validationWarning.hidden = !(isChecksumMode && anyInvalid && isWordListReady());
   return { anyInvalid, allPresent };
 }
 
@@ -921,7 +921,7 @@ function resetAll() {
 
   checksumRow.classList.remove("ready");
   checksumFooter.classList.remove("complete");
-  validationWarning.style.display = "none";
+  validationWarning.hidden = true;
 
   renderDiceEditors();
   buildGrid();

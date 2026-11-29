@@ -177,10 +177,9 @@
 
   #inlineClearBtn:disabled { display: inline-flex; opacity: .45; }
   .phrase-card { display: grid; grid-template-columns: minmax(0, 1fr); padding: .5rem var(--sheet-pad) .65rem; container-type: inline-size; }
-  .dice-layout:not(:has(.checksum-row.ready, .checksum-footer.complete)) { padding-bottom: 0; }
-  .checksum-footer, #validationWarning { grid-area: 3 / 1; }
-  #validationWarning { align-self: center; margin-top: var(--checksum-gap); }
-  .checksum-footer { display: grid; align-items: center; margin-top: var(--checksum-gap); min-height: var(--checksum-height); }
+  .dice-layout:has(#validationWarning:not([hidden])) { padding-bottom: 0; }
+  .checksum-footer, #validationWarning { grid-area: 3 / 1; min-height: var(--checksum-height); }
+  #validationWarning { align-content: center; padding-block: 0; margin-top: var(--checksum-gap); }
   .checksum-row select { min-width: 0; }
   .checksum-feedback .warning { white-space: nowrap; font-size: min(.82rem, 3.55cqi); padding: .35rem .4rem; }
   .phrase-heading { min-height: 2.65rem; gap: .25rem; }
