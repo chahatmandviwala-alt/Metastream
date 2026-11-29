@@ -1,3 +1,13 @@
+const splash = document.getElementById("splash");
+splash.showModal();
+window.addEventListener("load", () => {
+  splash.classList.add("loading");
+  setTimeout(() => {
+    splash.classList.add("closing");
+    setTimeout(() => splash.remove(), 400);
+  }, 3150);
+}, { once: true });
+
 const sidebar = document.getElementById("sidebar");
 const toggleBtn = document.getElementById("toggleBtn");
 const toolNav = document.getElementById("toolNav");
