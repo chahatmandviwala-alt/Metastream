@@ -1,3 +1,12 @@
+const splash = document.getElementById("splash");
+window.addEventListener("load", () => {
+  splash.classList.add("loading");
+  setTimeout(() => {
+    splash.classList.add("closing");
+    setTimeout(() => splash.remove(), 400);
+  }, 3150);
+}, { once: true });
+
 const sidebar = document.getElementById("sidebar");
 const toggleBtn = document.getElementById("toggleBtn");
 const toolNav = document.getElementById("toolNav");
@@ -84,6 +93,11 @@ function clearAndClose() {
     frame.src = "about:blank";
     frame.classList.remove("active");
   });
+
+  if (window.metastreamKiosk) {
+    window.metastreamKiosk.powerOff();
+    return;
+  }
 
   // 4) Attempt to close the window
   fetch("/api/shutdown", { method: "POST" }).catch(() => {});
