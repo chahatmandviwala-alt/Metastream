@@ -4,7 +4,7 @@ set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 ROOT="$(pwd)"
-if [[ ! -f "$ROOT/package-lock.json" || ! -f "$ROOT/electron/main.js" || ! -f "$ROOT/kiosk/harden-electron.js" ]]; then
+if [[ ! -f "$ROOT/package-lock.json" || ! -f "$ROOT/electron/main.js" || ! -f "$ROOT/kiosk/harden-electron.js" || ! -f "$ROOT/kiosk/firstboot-luks.sh" ]]; then
   echo 'ERROR: Run this from the Metastream repository root.' >&2
   exit 1
 fi
@@ -47,14 +47,15 @@ lb config \
   --architectures amd64 \
   --binary-images iso-hybrid \
   --bootloaders 'syslinux,grub-efi' \
+  --iso-volume 'METASTREAM_KIOSK' \
   --debian-installer none \
   --apt-recommends false \
   --apt-indices false \
   --archive-areas 'main non-free-firmware' \
   --firmware-chroot false \
   --firmware-binary false \
-  --bootappend-live 'boot=live noprompt swap=false ipv6.disable=1 live-config.noautologin live-config.noroot' \
-  --bootappend-live-failsafe 'boot=live noprompt swap=false ipv6.disable=1 live-config.noautologin live-config.noroot nomodeset'
+  --bootappend-live 'boot=live persistence persistence-encryption=luks persistence-storage=filesystem swap=false ipv6.disable=1 live-config.noautologin live-config.noroot' \
+  --bootappend-live-failsafe 'boot=live persistence persistence-encryption=luks persistence-storage=filesystem swap=false ipv6.disable=1 live-config.noautologin live-config.noroot nomodeset'
 
 mkdir -p config/package-lists \
   config/includes.chroot/opt/metastream \
@@ -78,11 +79,12 @@ live-config
 live-config-systemd
 cryptsetup
 cryptsetup-initramfs
+fdisk
+e2fsprogs
 systemd-sysv
 udev
 dbus
 libpam-systemd
-polkitd
 firmware-linux-free
 firmware-amd-graphics
 firmware-misc-nonfree
@@ -91,7 +93,6 @@ xserver-xorg-video-all
 xserver-xorg-input-libinput
 xserver-xorg-legacy
 xinit
-xinput
 x11-xserver-utils
 x11-utils
 xfonts-base
@@ -286,28 +287,7 @@ fi
 /usr/bin/xset s off 2>/dev/null || true
 /usr/bin/xset -dpms 2>/dev/null || true
 /usr/bin/xset s noblank 2>/dev/null || true
-/usr/bin/xsetroot -solid '#437e8f' 2>/dev/null || true
-
-# Rootless Xorg uses native pixels for pointer travel. Give mice a modest
-# acceleration increase above Full HD. Keep touch input and display modes intact.
-mouse_speed=$(awk '/dimensions:/ {
-  split($2, size, "x")
-  diagonal = sqrt(size[1]^2 + size[2]^2)
-  gain = 0.45 * (diagonal / sqrt(1920^2 + 1080^2) - 1)
-  if (gain > 0.05) printf "%.2f", (gain < 0.65 ? gain : 0.65)
-  exit
-}' "$XLOG")
-if [[ -n "$mouse_speed" ]]; then
-  while read -r device_id; do
-    node=$(xinput list-props "$device_id" 2>/dev/null | awk -F'"' '/Device Node \([0-9]+\):/ {print $2; exit}')
-    [[ -n "$node" ]] || continue
-    properties=$(udevadm info --query=property --name="$node" 2>/dev/null) || continue
-    if [[ "$properties" == *ID_INPUT_MOUSE=1* && "$properties" != *ID_INPUT_TOUCHPAD=1* && "$properties" != *ID_INPUT_TOUCHSCREEN=1* ]]; then
-      xinput set-prop "$device_id" 'libinput Accel Speed' "$mouse_speed" 2>/dev/null || true
-    fi
-  done < <(xinput list --id-only 2>/dev/null)
-fi
-
+/usr/bin/xsetroot -solid '#0f172a' 2>/dev/null || true
 /usr/bin/matchbox-window-manager -use_titlebar no >>"$HOME/metastream-wm.log" 2>&1 &
 sleep 0.5
 
@@ -325,16 +305,7 @@ while :; do
     rc=$?
   fi
 
-  # Only the kiosk Exit button requests power-off. logind authorizes the active local session.
-  if [ "$rc" -eq 42 ]; then
-    until /usr/bin/systemctl --no-ask-password poweroff >>"$APPLOG" 2>&1; do
-      /usr/bin/xmessage -center -buttons 'Retry:0' -title 'Metastream shutdown' \
-        'Power-off failed. Select Retry to try again.'
-    done
-    exit 0
-  fi
-
-  # Other clean exits still restart a fresh session.
+  # Clean exit (for example, after "Clear & Close"): restart a fresh session.
   if [ "$rc" -eq 0 ]; then
     sleep 1
     continue
@@ -384,6 +355,33 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 NETUNIT
+
+cp "$ROOT/kiosk/firstboot-luks.sh" config/includes.chroot/usr/local/bin/metastream-firstboot-luks
+chmod 0755 config/includes.chroot/usr/local/bin/metastream-firstboot-luks
+
+cat > config/includes.chroot/etc/systemd/system/metastream-firstboot-luks.service <<'FIRSTBOOTUNIT'
+[Unit]
+Description=First-boot LUKS2 encrypted wallet persistence initializer
+After=local-fs.target systemd-udev-settle.service systemd-user-sessions.service metastream-network-down.service
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/metastream-firstboot-luks
+ExecStop=/usr/local/bin/metastream-firstboot-luks --cleanup
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=no
+RemainAfterExit=yes
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target
+FIRSTBOOTUNIT
 
 cat > config/hooks/live/010-metastream-kiosk.hook.chroot <<'HOOK'
 #!/bin/sh
@@ -454,6 +452,7 @@ echo '[Metastream] Electron bundled library check passed.'
 systemctl enable getty@tty1.service
 systemctl enable nftables.service
 systemctl enable metastream-network-down.service
+systemctl enable metastream-firstboot-luks.service
 for svc in NetworkManager.service systemd-networkd.service wpa_supplicant.service bluetooth.service; do
   systemctl mask "$svc" 2>/dev/null || true
 done
@@ -468,18 +467,21 @@ initrd_checked=0
 for initrd in /boot/initrd.img-*; do
   [ -f "$initrd" ] || continue
   initrd_checked=1
-  initrd_list="$(lsinitramfs "$initrd")"
+  initrd_list_file="$(mktemp /tmp/initrd-list.XXXXXX)"
+  lsinitramfs "$initrd" > "$initrd_list_file"
   for pattern in \
     '(^|/)sbin/cryptsetup$' \
     '(^|/)lib/cryptsetup/askpass$' \
     'dm[-_]crypt\.ko' \
     'xts\.ko' \
     'algif_skcipher\.ko'; do
-    if ! printf '%s\n' "$initrd_list" | grep -Eq "$pattern"; then
+    if ! grep -Eq "$pattern" "$initrd_list_file"; then
+      rm -f "$initrd_list_file"
       echo "ERROR: $initrd is missing required LUKS2 initramfs component matching: $pattern" >&2
       exit 1
     fi
   done
+  rm -f "$initrd_list_file"
   echo "[Metastream] LUKS2 initramfs check passed: $initrd"
 done
 if [ "$initrd_checked" -eq 0 ]; then
@@ -499,7 +501,52 @@ if [[ -z "$ISO" ]]; then
   echo 'ERROR: live-build did not output an ISO.' >&2
   exit 1
 fi
+
+printf '\n== Repack ISO with non-overlapping MBR (0x17 ISO9660 + 0xef ESP) ==\n'
+# live-build's default iso-hybrid writes MBR partition 1 with type 0x00 and an
+# overlapping EFI partition. Because Linux ignores type 0x00, live-boot mounts
+# the whole disk (/dev/sdX), which both blacklists /dev/sdX from persistence
+# scanning and prevents adding a 3rd partition live.
+# Repacking with -iso_mbr_part_type 0x17 and -append_partition 2 0xef yields
+# non-overlapping partitions so /dev/sdX1 mounts /run/live/medium and first-boot
+# can safely append /dev/sdX3 for LUKS2 wallet persistence.
+if [[ ! -d binary || ! -f binary/boot/grub/efi.img || ! -f binary/isolinux/isolinux.bin || ! -f /usr/lib/ISOLINUX/isohdpfx.bin ]]; then
+  echo 'ERROR: Expected live-build binary/ tree or ISOLINUX/EFI boot files not found.' >&2
+  exit 1
+fi
 mkdir -p "$ROOT/out"
-cp "$ISO" "$ROOT/out/Metastream-kiosk-amd64.iso"
-printf '\nISO created: %s\n' "$ROOT/out/Metastream-kiosk-amd64.iso"
-ls -lh "$ROOT/out/Metastream-kiosk-amd64.iso"
+OUT_ISO="$ROOT/out/Metastream-kiosk-amd64.iso"
+rm -f "$OUT_ISO"
+xorriso -as mkisofs \
+  -R -r -J -joliet-long -l -cache-inodes -iso-level 3 \
+  -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin \
+  -partition_offset 16 \
+  -iso_mbr_part_type 0x17 \
+  -A 'Metastream Kiosk' \
+  -p 'Metastream live-build' \
+  -V 'METASTREAM_KIOSK' \
+  -b isolinux/isolinux.bin \
+  -c isolinux/boot.cat \
+  -no-emul-boot -boot-load-size 4 -boot-info-table \
+  -eltorito-alt-boot \
+  -e '--interval:appended_partition_2:::' \
+  -no-emul-boot \
+  -append_partition 2 0xef binary/boot/grub/efi.img \
+  -o "$OUT_ISO" \
+  binary
+
+SYSAREA="$(xorriso -indev "$OUT_ISO" -report_system_area plain 2>/dev/null)"
+read -r p1_status p1_type p1_start p1_blocks < <(
+  printf '%s\n' "$SYSAREA" | awk '/^MBR partition[[:space:]]*:[[:space:]]*1[[:space:]]/ {print $5, $6, $7, $8}'
+)
+read -r p2_status p2_type p2_start p2_blocks < <(
+  printf '%s\n' "$SYSAREA" | awk '/^MBR partition[[:space:]]*:[[:space:]]*2[[:space:]]/ {print $5, $6, $7, $8}'
+)
+if [[ "$p1_status" != "0x80" || "$p1_type" != "0x17" || "$p2_type" != "0xef" || -z "$p1_start" || -z "$p2_start" ]] || (( p2_start < p1_start + p1_blocks )); then
+  printf '%s\n' "$SYSAREA" >&2
+  echo "ERROR: Repacked ISO MBR layout check failed (p1=${p1_status}/${p1_type}@${p1_start}+${p1_blocks}, p2=${p2_type}@${p2_start}+${p2_blocks})." >&2
+  exit 1
+fi
+echo "[Metastream] Non-overlapping MBR ISO check passed: part1=${p1_type}@${p1_start}+${p1_blocks}, part2=${p2_type}@${p2_start}+${p2_blocks}"
+printf '\nISO created: %s\n' "$OUT_ISO"
+ls -lh "$OUT_ISO"

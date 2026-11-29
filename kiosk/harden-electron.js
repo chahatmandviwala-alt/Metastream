@@ -39,7 +39,7 @@ replaceExactly(
 replaceExactly(
   main,
   '      contextIsolation: true,',
-  '      contextIsolation: true,\n      preload: path.join(__dirname, "..", "kiosk", "preload.js"),\n      sandbox: true,\n      devTools: false,'
+  '      contextIsolation: true,\n      sandbox: true,\n      devTools: false,'
 );
 replaceExactly(
   main,
@@ -49,13 +49,6 @@ replaceExactly(
   mainWindow.setMenuBarVisibility(false);
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const kioskOrigin = new globalThis.URL(URL).origin;
-  require('electron').ipcMain.on('kiosk:power-off', (event) => {
-    if (event.sender !== mainWindow?.webContents ||
-        event.senderFrame !== event.sender.mainFrame ||
-        event.senderFrame.origin !== kioskOrigin) return;
-    stopServer();
-    app.exit(42); // Hand off to the kiosk session for an orderly system shutdown.
-  });
   mainWindow.webContents.on('will-navigate', (event, destination) => {
     try {
       if (new globalThis.URL(destination).origin !== kioskOrigin) event.preventDefault();
