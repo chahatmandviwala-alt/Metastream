@@ -542,12 +542,12 @@ inlineClearBtn.addEventListener("click", () => {
 
 // Match the phone layout in diceware.css. Paging only changes which cells are visible.
 const compactWordGrid = matchMedia("(max-width: 40rem), (pointer: coarse) and (orientation: landscape) and (max-height: 32rem) and (max-width: 60rem)");
-const pageSize = 8;
+const pageSize = 12;
 let firstWord = 0;
 const prevWords = document.getElementById("prevWords");
 const nextWords = document.getElementById("nextWords");
 function showWordPage(index) {
-  const paged = compactWordGrid.matches;
+  const paged = compactWordGrid.matches && state.mode !== "findlast" && state.totalWords > pageSize;
   const last = state.totalWords - 1;
   firstWord = Math.floor(Math.min(last, Math.max(0, index)) / pageSize) * pageSize;
   const end = Math.min(firstWord + pageSize, state.totalWords);
