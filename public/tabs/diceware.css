@@ -23,13 +23,11 @@
 .coin-pill .icon { width: 1.25rem; height: 1.25rem; }
 .coin-select { padding-inline: .4rem; }
 .bip39-word-index { color: var(--subtle); font-size: .76rem; }
-#inlineClearBtn { position: absolute; top: .25rem; right: .3rem; width: 2rem; height: 2rem; }
+#inlineClearBtn { display: inline-flex; position: absolute; top: .25rem; right: .3rem; width: 2rem; height: 2rem; }
+#inlineClearBtn:disabled { display: none; }
 .phrase-card { margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
-.phrase-heading, #wordPages { display: flex; align-items: center; gap: .4rem; }
+.phrase-heading { display: flex; align-items: center; gap: .4rem; }
 .phrase-heading { justify-content: space-between; }
-#wordPages { margin-bottom: .25rem; font-size: .78rem; font-variant-numeric: tabular-nums; }
-#wordPages button { width: 1.9rem; height: 1.8rem; font-size: 1.15rem; }
-#wordPages button:disabled { opacity: .45; }
 .phrase-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; }
 .phrase-cell { position: relative; padding: .4rem; border: 1px solid var(--line); border-radius: .45rem; }
 .phrase-num { padding-inline: .18rem; color: var(--subtle); font: 500 .68rem/1.35 var(--sans); }
@@ -122,7 +120,7 @@
   .coin-select:disabled { appearance: none; text-align: center; opacity: 1; }
 }
 
-/* Phone worksheet. The same media query enables the word pager. */
+/* Phone worksheet. Keep all 24 slots in view across modes and phrase lengths. */
 @media (max-width: 40rem), (pointer: coarse) and (orientation: landscape) and (max-height: 32rem) and (max-width: 60rem) {
   .dice-layout {
     --sheet-pad: clamp(.65rem, 3vw, 1rem);
@@ -144,8 +142,7 @@
   #simulateBtn img { width: 1rem; height: 1rem; }
   #resetBtn { padding-inline: .55rem; }
   #resetBtn [aria-hidden] { display: none; }
-  body:not([data-mode="simulate"]) .control-row { grid-template-columns: minmax(0, 1.6fr) minmax(3.5rem, 1fr) auto; }
-  body:not([data-mode="simulate"]) #simulateBtn, body[data-mode="findlast"] #results { display: none; }
+  body[data-mode="findlast"] #results { display: block; }
 
   #results, .phrase-card {
     margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: .75rem;
@@ -161,8 +158,8 @@
   .die-input { padding-inline: 0; border-radius: .4rem; font-variant-numeric: tabular-nums; }
   .coin-pill, .coin-select, .die-input { min-height: 2.5rem; font-size: 1rem; }
   .coin-pill { gap: .2rem; }
-  .coin-pill .icon { flex: none; width: 1rem; height: 1rem; }
-  .coin-select { flex: 1; min-width: 0; padding-inline: .1rem; text-align: center; }
+  .coin-pill .icon { display: none; }
+  .coin-select { flex: 1; min-width: 0; height: 2.5rem; padding: 0 .1rem; text-align: center; }
   .word-result {
     grid-column: 1 / -1; display: flex; align-items: center; gap: .48rem; min-height: 3.2rem;
     border-top: 1px solid #e8d8bd; border-radius: 0 0 .7rem .7rem;
@@ -178,32 +175,34 @@
     justify-content: center; align-items: center; padding: 0; line-height: 1; background: var(--paper);
   }
 
-  .phrase-card { padding: .5rem var(--sheet-pad) .65rem; }
+  #inlineClearBtn:disabled { display: inline-flex; opacity: .45; }
+  .phrase-card { display: grid; grid-template-columns: minmax(0, 1fr); padding: .5rem var(--sheet-pad) .65rem; container-type: inline-size; }
+  .dice-layout:not(:has(.checksum-row.ready, .checksum-footer.complete)) { padding-bottom: 0; }
+  .checksum-footer, #validationWarning { grid-area: 3 / 1; }
+  #validationWarning { align-self: center; margin-top: var(--checksum-gap); }
+  .checksum-footer { display: grid; align-items: center; margin-top: var(--checksum-gap); min-height: var(--checksum-height); }
+  .checksum-row select { min-width: 0; }
+  .checksum-feedback .warning { white-space: nowrap; font-size: min(.82rem, 3.55cqi); padding: .35rem .4rem; }
   .phrase-heading { min-height: 2.65rem; gap: .25rem; }
   .phrase-heading .section-label { margin: 0; font-size: 1rem; letter-spacing: -.02em; }
   .phrase-heading-suffix { display: none; }
-  #wordPages { margin: 0; gap: .25rem; color: var(--subtle); }
-  #wordPages button { width: 2rem; height: 2.4rem; border: 0; background: transparent; font-size: 1.25rem; }
-  .phrase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .85rem; row-gap: 0; }
+  .phrase-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: clamp(1.6rem, 4.9vh, 3rem); gap: 0 clamp(.2rem, 1.3cqi, .6rem); }
   .phrase-cell {
-    display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: .25rem; align-items: center;
-    min-height: clamp(2rem, 5.5vh, 3.25rem); padding: .15rem 0;
+    display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: .12rem; align-items: center;
+    min-width: 0; padding: 0; white-space: nowrap;
     border: 0; border-top: 1px solid var(--line); border-radius: 0;
   }
   .phrase-num { font-size: 0; padding: 0; text-align: center; }
   .phrase-num::after { content: attr(data-number); font: 500 .76rem/1 var(--mono); color: var(--subtle); }
-  .phrase-input { padding: .3rem .2rem; min-height: 2rem; font-size: 1rem; }
+  .phrase-input { min-width: 0; min-height: 0; height: 90%; padding: 0 .1rem; font-size: min(1rem, calc(6cqi - .3rem)); }
+  .unused-slot { background: #eef1ef; color: #73807d; text-align: center; font: 500 .76rem/1 var(--mono); }
   body[data-mode="findlast"] .phrase-input:not(.invalid) { background-color: var(--canvas); }
   .phrase-cell .suggest { inset-inline: 0; width: 100%; }
-  body[data-mode="findlast"] .phrase-cell { min-height: clamp(1.75rem, 4.6vh, 3rem); }
-  body[data-mode="findlast"] .phrase-input { min-height: 1.65rem; padding-block: .12rem; }
+  .suggest button { padding-inline: .25rem; font-size: min(1rem, calc(6cqi - .3rem)); }
 }
 
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 34rem) and (max-width: 60rem) and (max-height: 32rem) {
   .dice-layout > .section { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: start; }
   .control-row { grid-column: 1 / -1; }
-  body[data-mode="findlast"] .phrase-card { grid-column: 1 / -1; }
-  body[data-mode="findlast"] .phrase-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .phrase-cell { min-height: 1.95rem; }
-  .phrase-input { min-height: 1.55rem; padding-block: .15rem; }
+  .phrase-grid { grid-auto-rows: clamp(1.25rem, 5.8vh, 1.85rem); }
 }

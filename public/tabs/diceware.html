@@ -81,7 +81,7 @@
           <div class="result-box word-result">
             <div class="section-label">Word</div>
             <div id="bip39Word" class="bip39-word" title="">
-              <button id="inlineClearBtn" class="icon-btn" type="button" title="Clear dice roll and coin input" aria-label="Clear dice and coin input" style="display:none;">
+              <button id="inlineClearBtn" class="icon-btn" type="button" title="Clear dice roll and coin input" aria-label="Clear dice and coin input" disabled>
                 <span aria-hidden="true">↺</span>
               </button>
               <span id="bip39WordText"></span>
@@ -100,11 +100,6 @@
       <div class="phrase-card">
         <div class="phrase-heading">
           <div class="section-label">Seed phrase<span class="phrase-heading-suffix"> words</span></div>
-          <div id="wordPages" hidden>
-            <button class="icon-btn" id="prevWords" type="button" aria-label="Previous words">‹</button>
-            <span id="wordRange" aria-live="polite"></span>
-            <button class="icon-btn" id="nextWords" type="button" aria-label="Next words">›</button>
-          </div>
         </div>
         <div id="phraseGrid" class="phrase-grid" aria-label="Seed phrase grid"></div>
 
@@ -437,8 +432,7 @@ function applyModeUIConstraints() {
   getDieInputs().forEach(inp => inp.disabled = !diceEditable);
   coinSelect.disabled = !diceEditable;
 
-  // Inline clear button only in Roll & Flip (in Word block)
-  inlineClearBtn.style.display = (mode === "rollflip") ? "inline-flex" : "none";
+  inlineClearBtn.disabled = !diceEditable;
 
   // words editable only in findlast
   const wordEditable = (mode === "findlast");
@@ -499,7 +493,6 @@ function onDiceOrCoinChanged() {
 
     const w = wordLabelFromIndex(index0);
     state.wordsText[target] = w;
-    showWordPage(target);
 
     const inputs = phraseGrid.querySelectorAll("input.phrase-input");
     if (inputs[target]) {
@@ -540,31 +533,20 @@ inlineClearBtn.addEventListener("click", () => {
   setWordDisplay(null);
 });
 
-// Match the phone layout in diceware.css. Paging only changes which cells are visible.
+// Unused phone slots are visual placeholders, separate from the phrase inputs.
 const compactWordGrid = matchMedia("(max-width: 40rem), (pointer: coarse) and (orientation: landscape) and (max-height: 32rem) and (max-width: 60rem)");
-const pageSize = 12;
-let firstWord = 0;
-const prevWords = document.getElementById("prevWords");
-const nextWords = document.getElementById("nextWords");
-function showWordPage(index) {
-  const paged = compactWordGrid.matches && state.mode !== "findlast" && state.totalWords > pageSize;
-  const last = state.totalWords - 1;
-  firstWord = Math.floor(Math.min(last, Math.max(0, index)) / pageSize) * pageSize;
-  const end = Math.min(firstWord + pageSize, state.totalWords);
-  Array.from(phraseGrid.children).forEach((cell, i) => {
-    cell.hidden = paged && (i < firstWord || i >= end);
-  });
-  document.getElementById("wordPages").hidden = !paged;
-  document.getElementById("wordRange").textContent = (firstWord + 1) + "–" + end + " of " + state.totalWords;
-  prevWords.disabled = firstWord === 0;
-  nextWords.disabled = end === state.totalWords;
+function updateUnusedSlots() {
+  phraseGrid.querySelectorAll(".unused-slot").forEach(slot => slot.remove());
+  if (!compactWordGrid.matches) return;
+  for (let i = state.totalWords; i < 24; i++) {
+    const slot = document.createElement("div");
+    slot.className = "phrase-cell unused-slot";
+    slot.textContent = String(i + 1);
+    slot.setAttribute("aria-hidden", "true");
+    phraseGrid.appendChild(slot);
+  }
 }
-prevWords.addEventListener("click", () => showWordPage(firstWord - pageSize));
-nextWords.addEventListener("click", () => showWordPage(firstWord + pageSize));
-compactWordGrid.addEventListener("change", () => {
-  const focused = getInputIndex(document.activeElement);
-  showWordPage(focused >= 0 ? focused : findNextEmptyPrefixSlot() ?? state.totalWords - 1);
-});
+compactWordGrid.addEventListener("change", updateUnusedSlots);
 
 // --- grid build ---
 function buildGrid() {
@@ -637,7 +619,7 @@ function buildGrid() {
     phraseGrid.appendChild(cell);
   }
 
-  showWordPage(0);
+  updateUnusedSlots();
   phraseGrid.querySelectorAll("input.phrase-input").forEach(inp => validateCell(inp));
   applyModeUIConstraints();
 }
@@ -803,7 +785,6 @@ async function generateOneWordViaSimulation() {
 
   const text = wordLabelFromIndex(index0);
   state.wordsText[target] = text;
-  showWordPage(target);
 
   const inputs = phraseGrid.querySelectorAll("input.phrase-input");
   if (inputs[target]) {
@@ -911,7 +892,6 @@ function applyFinalChecksumWord() {
   const last = state.totalWords - 1;
   const lastWord = wordLabelFromIndex(idx0);
   state.wordsText[last] = lastWord;
-  showWordPage(last);
 
   const inputs = phraseGrid.querySelectorAll("input.phrase-input");
   if (inputs[last]) {
