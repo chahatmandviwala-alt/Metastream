@@ -1,5 +1,4 @@
 const splash = document.getElementById("splash");
-splash.showModal();
 window.addEventListener("load", () => {
   splash.classList.add("loading");
   setTimeout(() => {
@@ -94,6 +93,11 @@ function clearAndClose() {
     frame.src = "about:blank";
     frame.classList.remove("active");
   });
+
+  if (window.metastreamKiosk) {
+    window.metastreamKiosk.powerOff();
+    return;
+  }
 
   // 4) Attempt to close the window
   fetch("/api/shutdown", { method: "POST" }).catch(() => {});

@@ -53,8 +53,8 @@ lb config \
   --archive-areas 'main non-free-firmware' \
   --firmware-chroot false \
   --firmware-binary false \
-  --bootappend-live 'boot=live swap=false ipv6.disable=1 live-config.noautologin live-config.noroot' \
-  --bootappend-live-failsafe 'boot=live swap=false ipv6.disable=1 live-config.noautologin live-config.noroot nomodeset'
+  --bootappend-live 'boot=live noprompt swap=false ipv6.disable=1 live-config.noautologin live-config.noroot' \
+  --bootappend-live-failsafe 'boot=live noprompt swap=false ipv6.disable=1 live-config.noautologin live-config.noroot nomodeset'
 
 mkdir -p config/package-lists \
   config/includes.chroot/opt/metastream \
@@ -82,6 +82,7 @@ systemd-sysv
 udev
 dbus
 libpam-systemd
+polkitd
 firmware-linux-free
 firmware-amd-graphics
 firmware-misc-nonfree
@@ -324,7 +325,16 @@ while :; do
     rc=$?
   fi
 
-  # Clean exit (for example, after "Clear & Close"): restart a fresh session.
+  # Only the kiosk Exit button requests power-off. logind authorizes the active local session.
+  if [ "$rc" -eq 42 ]; then
+    until /usr/bin/systemctl --no-ask-password poweroff >>"$APPLOG" 2>&1; do
+      /usr/bin/xmessage -center -buttons 'Retry:0' -title 'Metastream shutdown' \
+        'Power-off failed. Select Retry to try again.'
+    done
+    exit 0
+  fi
+
+  # Other clean exits still restart a fresh session.
   if [ "$rc" -eq 0 ]; then
     sleep 1
     continue
