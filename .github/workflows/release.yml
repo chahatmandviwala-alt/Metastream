@@ -31,6 +31,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Set desktop package version from the release tag
+        shell: bash
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version --ignore-scripts
+
       # IMPORTANT: call electron-builder directly so we don't inherit "-mwl" from package.json scripts
       # On Windows, skip @electron/rebuild: secp256k1 and keccak already ship N-API prebuilds,
       # and windows-latest (VS 2026 / v18) is unrecognized by the bundled @electron/node-gyp.
