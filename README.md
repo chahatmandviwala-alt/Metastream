@@ -23,7 +23,7 @@ Metastream is a secure offline wallet solution that lets you manage ethereum wal
 - Encrypt and export wallet as a keystore file (UTC/JSON)
 - Connect any wallet to Metamask or Rabby as a hardware wallet
 - Sign transactions using QR codes.
-- Virutal keyboard
+- Supports virutal keyboard
 
 <h2 style="margin-top: 12px;">Know How To</h2>
 
