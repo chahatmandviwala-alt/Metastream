@@ -99,7 +99,7 @@
 
       <div class="phrase-card">
         <div class="phrase-heading">
-          <div class="section-label">Seed phrase words</div>
+          <div class="section-label">Seed phrase<span class="phrase-heading-suffix"> words</span></div>
           <div id="wordPages" hidden>
             <button class="icon-btn" id="prevWords" type="button" aria-label="Previous words">‹</button>
             <span id="wordRange" aria-live="polite"></span>
@@ -540,8 +540,8 @@ inlineClearBtn.addEventListener("click", () => {
   setWordDisplay(null);
 });
 
-// On keyboard-sized viewports, keep word inputs readable in groups of eight.
-const compactWordGrid = matchMedia("(max-height: 26rem) and (max-width: 32rem)");
+// Match the phone layout in diceware.css. Paging only changes which cells are visible.
+const compactWordGrid = matchMedia("(max-width: 40rem), (pointer: coarse) and (orientation: landscape) and (max-height: 32rem) and (max-width: 60rem)");
 const pageSize = 8;
 let firstWord = 0;
 const prevWords = document.getElementById("prevWords");
@@ -555,7 +555,7 @@ function showWordPage(index) {
     cell.hidden = paged && (i < firstWord || i >= end);
   });
   document.getElementById("wordPages").hidden = !paged;
-  document.getElementById("wordRange").textContent = (firstWord + 1) + "–" + end;
+  document.getElementById("wordRange").textContent = (firstWord + 1) + "–" + end + " of " + state.totalWords;
   prevWords.disabled = firstWord === 0;
   nextWords.disabled = end === state.totalWords;
 }
