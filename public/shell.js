@@ -123,6 +123,7 @@ const vk = document.getElementById("vk");
 const vkHeader = document.getElementById("vkHeader");
 const vkCloseBtn = document.getElementById("vkCloseBtn");
 const vkMinBtn = document.getElementById("vkMinBtn");
+const scrollWithVirtualKeyboard = Boolean(window.AndroidImeBridge) || /\bAndroid\b/i.test(navigator.userAgent);
 
 let vkVisible = false;
 let vkShift = false;   // momentary
@@ -372,15 +373,14 @@ function updateKeyLabels() {
   vk.querySelectorAll(".vk-key[data-action='caps']").forEach(b => b.classList.toggle("toggled", vkCaps));
 }
 
-// The dock reduces the visible scrollport. The floating keyboard instead
-// needs space to scroll the last field clear of its overlay.
+// Android uses the keyboard height to keep covered fields reachable.
 function measureKeyboard() {
   document.body.style.setProperty("--keyboard-height", vk.offsetHeight + "px");
 }
 new ResizeObserver(measureKeyboard).observe(vk);
 
 function revealKeyboardField() {
-  if (!vkVisible || vkMinimized || !vkActiveFrame || !isTextTarget(vkActiveEl)) return;
+  if (!document.body.classList.contains("keyboard-open") || !vkActiveFrame || !isTextTarget(vkActiveEl)) return;
   const field = vkActiveEl.getBoundingClientRect();
   const frame = vkActiveFrame.getBoundingClientRect();
   const viewport = content.getBoundingClientRect();
@@ -395,11 +395,14 @@ function revealKeyboardField() {
 }
 
 function updateKeyboardLayout() {
-  const expanded = vkVisible && !vkMinimized;
-  if (!expanded) content.scrollTop = 0;
+  const allowScroll = scrollWithVirtualKeyboard && vkVisible && !vkMinimized;
+  if (!allowScroll) content.scrollTop = 0;
   measureKeyboard();
-  document.body.classList.toggle("keyboard-open", expanded);
-  if (expanded) requestAnimationFrame(revealKeyboardField);
+  document.body.classList.toggle("keyboard-open", allowScroll);
+  if (allowScroll) requestAnimationFrame(revealKeyboardField);
+  if (!scrollWithVirtualKeyboard && document.body.classList.contains("native-keyboard-open")) {
+    measureNativeKeyboard();
+  }
 }
 
 function showKeyboard() {
@@ -555,7 +558,9 @@ function measureNativeKeyboard() {
   if (measuredWidth !== innerWidth || (!editing && !wasOpen)) closedHeight = height;
   measuredWidth = innerWidth;
   const lostHeight = closedHeight - height;
-  const open = navigator.maxTouchPoints > 0 && lostHeight > 90 && (editing || wasOpen);
+  // A shorter touchscreen PC window can resemble an Android IME resize.
+  const desktopKeyboardOpen = vkVisible && !vkMinimized && !scrollWithVirtualKeyboard;
+  const open = !desktopKeyboardOpen && navigator.maxTouchPoints > 0 && lostHeight > 90 && (editing || wasOpen);
   if (open) {
     document.body.style.setProperty('--visible-height', height + 'px');
     document.body.style.setProperty('--native-keyboard-height', lostHeight + 'px');
